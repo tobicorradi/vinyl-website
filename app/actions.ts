@@ -37,7 +37,13 @@ export async function login(form: FormData) {
 }
 export async function logout() {
   if (snapshotEnabled()) {
-    (await cookies()).delete(cookieName);
+    (await cookies()).set(cookieName, "", {
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
     redirect("/ingresar");
   }
   const db = await client();
