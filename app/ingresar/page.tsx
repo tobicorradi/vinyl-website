@@ -1,10 +1,17 @@
-import { snapshotEnabled } from "../../lib/snapshot";
+import { snapshotEnabled, snapshotReady } from "../../lib/snapshot";
 import { login } from "../actions";
 export default async function Login({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  const { error } = await searchParams;
+  if (snapshotEnabled() && !snapshotReady())
+    return (
+      <main className="login">
+        <p role="alert">Falta configurar el acceso privado en Vercel.</p>
+      </main>
+    );
   return (
     <main className="login">
       <form action={login} className="grid gap-5">
@@ -25,8 +32,12 @@ export default async function Login({
             autoComplete="current-password"
           />
         </label>
-        {(await searchParams).error && (
-          <p role="alert">No pudimos iniciar sesión. Revisá tus datos.</p>
+        {error && (
+          <p role="alert">
+            {error === "limit"
+              ? "Demasiados intentos. Esperá un minuto y volvé a intentar."
+              : "No pudimos iniciar sesión. Revisá tus datos."}
+          </p>
         )}
         <button className="primary">Ingresar</button>
       </form>

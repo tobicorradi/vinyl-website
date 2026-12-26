@@ -1,5 +1,5 @@
 "use server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   snapshotEnabled,
   checkPassword,
@@ -12,10 +12,29 @@ import { revalidatePath } from "next/cache";
 import { client, session, current } from "../lib/server";
 import { item } from "../lib/model";
 import { lookup, protectedMatch } from "../lib/providers";
+// Bound login attempts per running instance, in addition to the platform protections.
+const attempts = new Map<string, { count: number; until: number }>();
 export async function login(form: FormData) {
   if (snapshotEnabled()) {
-    if (!checkPassword(String(form.get("password"))))
+    const ip = (await headers()).get("x-real-ip") ?? "local";
+    const now = Date.now();
+    if (attempts.size > 4096)
+      for (const [key, entry] of attempts)
+        if (entry.until <= now) attempts.delete(key);
+    const previous = attempts.get(ip);
+    const window =
+      previous && previous.until > now
+        ? previous
+        : { count: 0, until: now + 60000 };
+    if (window.count >= 6) redirect("/ingresar?error=limit");
+    const password = form.get("password");
+    if (typeof password !== "string" || !checkPassword(password)) {
+      window.count++;
+      if (attempts.size < 8192) attempts.set(ip, window);
+      await new Promise((resolve) => setTimeout(resolve, 600));
       redirect("/ingresar?error=1");
+    }
+    attempts.delete(ip);
     (await cookies()).set(cookieName, issueSession(), {
       secure: true,
       httpOnly: true,

@@ -9,18 +9,25 @@ export function snapshotEnabled() {
   return (
     !process.env.SUPABASE_URL &&
     !process.env.SUPABASE_PUBLISHABLE_KEY &&
-    !!process.env.LIBRARY_SNAPSHOT &&
-    (process.env.LIBRARY_PASSWORD?.length ?? 0) >= 24
+    !!process.env.LIBRARY_SNAPSHOT
+  );
+}
+export function snapshotReady() {
+  return (
+    snapshotEnabled() &&
+    !!process.env.LIBRARY_PASSWORD?.trim() &&
+    (process.env.LIBRARY_SESSION_SECRET?.length ?? 0) >= 32
   );
 }
 function digest(value: string) {
-  return createHmac("sha256", process.env.LIBRARY_PASSWORD!)
-    .update(value)
+  const key = createHmac("sha256", process.env.LIBRARY_SESSION_SECRET!)
+    .update(process.env.LIBRARY_PASSWORD!)
     .digest();
+  return createHmac("sha256", key).update(value).digest();
 }
 export function checkPassword(input: string) {
   return (
-    snapshotEnabled() &&
+    snapshotReady() &&
     timingSafeEqual(
       digest("password:" + input),
       digest("password:" + process.env.LIBRARY_PASSWORD),
@@ -32,7 +39,7 @@ export function issueSession() {
   return expires + "." + digest("session:" + expires).toString("hex");
 }
 export function validSession(value = "") {
-  if (!snapshotEnabled() || !/^\d{13}\.[0-9a-f]{64}$/.test(value)) return false;
+  if (!snapshotReady() || !/^\d{13}\.[0-9a-f]{64}$/.test(value)) return false;
   const [expires, signature] = value.split(".");
   return (
     Number(expires) > Date.now() &&
