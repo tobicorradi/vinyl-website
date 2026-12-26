@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "installCommand": "npx --yes pnpm@12.15.0 install --frozen-lockfile",
+  "buildCommand": "next build"
+}

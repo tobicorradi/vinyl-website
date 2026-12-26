@@ -1,0 +1,16 @@
+Vinilos.json
+*.zip
+*.csv
+*.dump
+*.jpeg
+*.jpg
+*.png
+*.webp
+*.heic
+private/
+photos/
+exports/
+.env*
+*.md
+supabase/.temp/
+supabase/.branches/

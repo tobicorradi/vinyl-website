@@ -1,0 +1,95 @@
+import { parseArgs } from "node:util";
+import { existsSync } from "node:fs";
+import { z } from "zod";
+import postgres from "postgres";
+import { importSeed } from "./import";
+import { item, albumKey } from "../lib/model";
+import { lookup, protectedMatch } from "../lib/providers";
+async function run() {
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  const { values: v } = parseArgs({
+    args: process.argv.slice(3).filter((x) => x !== "--"),
+    options: {
+      owner: { type: "string" },
+      target: { type: "string" },
+      "dry-run": { type: "boolean" },
+      apply: { type: "boolean" },
+      refresh: { type: "boolean" },
+    },
+  });
+  const owner = z.string().uuid().parse(v.owner);
+  const url = new URL(
+    process.env.DATABASE_URL ||
+      "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  );
+  if (
+    v.target !== "local" ||
+    !["127.0.0.1", "localhost"].includes(url.hostname) ||
+    url.port !== "54322" ||
+    !!v.apply === !!v["dry-run"]
+  )
+    throw Error("Usá --target local y --dry-run o --apply");
+  const db = postgres(url.href, { max: 1 });
+  try {
+    if (process.argv[2] === "seed") {
+      console.log(await importSeed(db, owner, !v.apply));
+      return;
+    }
+    const rows = z
+      .array(item)
+      .parse(
+        await db`select * from library where owner_id=${owner} order by "shelfPosition"`,
+      );
+    if (!rows.length) {
+      console.log({ total: 0, pending: 0 });
+      return;
+    }
+    const work = rows.filter(
+      (r) =>
+        !protectedMatch(r) &&
+        (v.refresh ||
+          !r.status ||
+          r.status === "failed" ||
+          r.candidates?.some(
+            (c) => c.key.startsWith("d") && Date.now() - c.at >= 21600000,
+          )),
+    );
+    console.log({
+      dry: !v.apply,
+      total: rows.length,
+      pending: work.length,
+      skipped: rows.length - work.length,
+    });
+    if (!v.apply) return;
+    if (!process.env.METADATA_CONTACT) throw Error("Falta METADATA_CONTACT");
+    const cache = new Map<string, Awaited<ReturnType<typeof lookup>>>();
+    let failed = 0,
+      review = 0;
+    for (const x of work) {
+      const key = JSON.stringify([albumKey(x), x.coverTitle, x.releaseYear]);
+      let result;
+      try {
+        result = cache.get(key) ?? (await lookup(x));
+        cache.set(key, result);
+      } catch {
+        failed++;
+        await db`insert into matches(owner_id,item_id,status) values(${owner},${x.item_id!},'failed') on conflict do nothing`;
+        break;
+      }
+      if (result.status === "review") review++;
+      await db`insert into matches(owner_id,item_id,status,candidates,selected) values(${owner},${x.item_id!},${result.status},${db.json(result.candidates)},${result.selected}) on conflict(owner_id,item_id) do update set status=excluded.status,candidates=excluded.candidates,selected=excluded.selected where not matches.locked and matches.status <> 'manual'`;
+    }
+    console.log({ queries: cache.size, review, failed });
+    if (failed) process.exitCode = 1;
+  } finally {
+    await db.end();
+  }
+}
+run().catch((e) => {
+  console.error(
+    e instanceof z.ZodError
+      ? e.issues.map((i) => [i.path, i.message])
+      : e.code || "Revisá los parámetros, la cuenta y la conexión local",
+  );
+  process.exitCode = 1;
+});
