@@ -4,7 +4,7 @@ export const referenceTracklist = z.object({
   source: z
     .string()
     .regex(
-      /^https:\/\/(?:musicbrainz\.org\/release\/[a-f0-9-]{36}|music\.apple\.com\/[a-z]{2}\/album\/[^?#]+\/\d+|shop\.umusic\.com\.au\/products\/[a-z0-9-]+|wmg\.jp\/[a-z0-9-]+\/discography\/\d+|rock\.com\.ar\/discos\/[a-z0-9-]+\/|recordsale\.de\/en\/artists\/[a-z0-9-]+\/albums\/[a-z0-9-]+|mychemicalromance\.warnerrecords\.com\/products\/[a-z0-9-]+)$/,
+      /^https:\/\/(?:musicbrainz\.org\/release\/[a-f0-9-]{36}|music\.apple\.com\/[a-z]{2}\/album\/[^?#]+\/\d+|shop\.umusic\.com\.au\/products\/[a-z0-9-]+|wmg\.jp\/[a-z0-9-]+\/discography\/\d+|rock\.com\.ar\/discos\/[a-z0-9-]+\/|recordsale\.de\/en\/artists\/[a-z0-9-]+\/albums\/[a-z0-9-]+|mychemicalromance\.warnerrecords\.com\/products\/[a-z0-9-]+|www\.acdc\.com\/music\/[a-z0-9-]+\/)$/,
     ),
   groups: z
     .array(
@@ -30,6 +30,7 @@ export function tracklistSourceName(source: string) {
     "rock.com.ar": "Rock.com.ar",
     "recordsale.de": "Recordsale",
     "mychemicalromance.warnerrecords.com": "Warner Records",
+    "www.acdc.com": "AC/DC",
   };
   return names[new URL(source).hostname] ?? "el catálogo de origen";
 }
