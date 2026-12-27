@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { filter, initial, seed, type Item } from "../lib/model";
+import { filter, initial, matchingTracks, seed, type Item } from "../lib/model";
 import {
   decide,
   rank,
@@ -103,4 +103,27 @@ it("uses preview artwork by stable copy key without overwriting selections", asy
       [fake.id]: { ...match, image: "https://example.org/other" },
     })[0].selected,
   ).toBeUndefined();
+});
+
+it("finds partial song titles regardless of case, word order or accents", () => {
+  const copy = { ...fake, trackTitles: ["Canción Mínima", "Otra luna"] };
+  expect(filter([copy], { ...initial, q: "MINIMA cancion" })).toEqual([copy]);
+  expect(matchingTracks(copy, "cancion")).toEqual(["Canción Mínima"]);
+  expect(filter([copy], { ...initial, q: "minima luna" })).toEqual([]);
+});
+
+it("uses physical-edition tracks ahead of reference tracks", () => {
+  const copy = {
+    ...fake,
+    tracks: { A: ["Canción de la edición"] },
+    reference_tracklist: {
+      source:
+        "https://musicbrainz.org/release/12345678-1234-1234-1234-123456789012",
+      groups: [
+        { label: "", positions: ["1"], titles: ["Canción de referencia"] },
+      ],
+    },
+  };
+  expect(matchingTracks(copy, "edicion")).toEqual(["Canción de la edición"]);
+  expect(matchingTracks(copy, "referencia")).toEqual([]);
 });

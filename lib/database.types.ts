@@ -16,6 +16,7 @@ export type Database = {
           genre: string | null;
           id: string;
           owner_id: string;
+          reference_tracklist: Json | null;
           title: string;
           updated_at: string;
           year: number | null;
@@ -27,6 +28,7 @@ export type Database = {
           genre?: string | null;
           id?: string;
           owner_id: string;
+          reference_tracklist?: Json | null;
           title: string;
           updated_at?: string;
           year?: number | null;
@@ -37,6 +39,7 @@ export type Database = {
           genre?: string | null;
           id?: string;
           owner_id?: string;
+          reference_tracklist?: Json | null;
           title?: string;
           updated_at?: string;
           year?: number | null;
@@ -429,6 +432,7 @@ export type Database = {
           owner_id: string;
           photo: Json | null;
           position: Json | null;
+          reference_tracklist: Json | null;
           releaseYear: number | null;
           selected: string | null;
           shelfPosition: number;

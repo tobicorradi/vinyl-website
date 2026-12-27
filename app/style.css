@@ -1042,3 +1042,51 @@ html {
     animation: none;
   }
 }
+
+.track-list {
+  margin-block: 24px;
+  padding-block: 4px 12px;
+  border-block: 1px solid var(--edge);
+}
+.track-list h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.track-list h3 svg {
+  width: 16px;
+  height: 16px;
+}
+.track-list-summary {
+  margin: 4px 0 10px;
+}
+.track-group h4 {
+  font-size: 13px;
+  font-weight: 650;
+  margin-block: 14px 5px;
+}
+.track-group li {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid var(--edge);
+}
+.track-group li span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.track-list .source {
+  width: fit-content;
+  margin-top: 6px;
+}
+.track-match {
+  grid-column: 1 / -1;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.listing .track-match {
+  grid-column: 3 / -1;
+}

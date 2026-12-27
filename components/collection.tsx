@@ -36,12 +36,14 @@ import {
   decade,
   empty,
   filter,
+  matchingTracks,
   genre,
   initial,
   orders,
   type Item,
   type View,
 } from "../lib/model";
+import { TrackList } from "./track-list";
 import { Cover, palette } from "./cover";
 import { logout, review } from "../app/actions";
 const number = (x: Item) => String(x.shelfPosition).padStart(3, "0");
@@ -184,16 +186,7 @@ function Details({
               {k} · {v}
             </p>
           ))}
-          {Object.entries(x.tracks || {}).map(([side, tracks]) => (
-            <div key={side}>
-              Lado {side}
-              <ol>
-                {tracks.map((t, j) => (
-                  <li key={j}>{t}</li>
-                ))}
-              </ol>
-            </div>
-          ))}
+          <TrackList record={x} />
           <h3>En el estante</h3>
           {[rows[i - 1], rows[i + 1]].map(
             (y) =>
@@ -241,11 +234,14 @@ function Card({
   x,
   rows,
   remember,
+  query = "",
 }: {
   x: Item;
   rows: Item[];
   remember?: () => void;
+  query?: string;
 }) {
+  const songMatches = query ? matchingTracks(x, query) : [];
   const group = rows.filter(
     (y) => y.artist === x.artist && y.album === x.album,
   );
@@ -265,6 +261,13 @@ function Card({
           )}
         </div>
         <span className="artist">{x.artist}</span>
+        {songMatches.length > 0 && (
+          <small className="track-match">
+            <span>Canción{songMatches.length === 1 ? "" : "es"} · </span>
+            {songMatches.slice(0, 2).join(" · ")}
+            {songMatches.length > 2 && ` · +${songMatches.length - 2}`}
+          </small>
+        )}
         <span className="year">{x.releaseYear ?? "Sin confirmar"}</span>
       </a>
       {!x.selected?.startsWith("preview-") && <Source x={x} />}
@@ -448,7 +451,7 @@ export function Collection({
                     onKeyDown={(e) => {
                       if (e.key === "Escape") update({ q: "" });
                     }}
-                    placeholder="Buscá por artista o disco"
+                    placeholder="Buscá por disco, artista o canción"
                   />
                   {v.q ? (
                     <button
@@ -592,6 +595,7 @@ export function Collection({
                       key={x.id}
                       rows={rows}
                       x={x}
+                      query={v.q}
                       remember={() =>
                         sessionStorage.setItem(
                           key + "-focus",

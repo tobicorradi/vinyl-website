@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { artworkLink } from "./artwork-link";
+import { referenceTracklist } from "./tracklist";
 const num = z.number().int().positive(),
   str = z.string().min(1);
 export const copy = z.object({
@@ -69,6 +70,8 @@ export const item = copy.extend({
   genre: str.nullish(),
   details: z.record(str, z.union([str, num])).optional(),
   tracks: z.record(str, z.array(str)).nullish(),
+  reference_tracklist: referenceTracklist.nullish(),
+  trackTitles: z.array(str).optional(),
   candidates: z.array(candidate).nullish(),
   selected: str.nullish(),
   locked: z.boolean().nullish(),
@@ -103,20 +106,62 @@ export const initial = {
   light: true,
 };
 export type View = typeof initial;
-const searchIndex = new WeakMap<Item, string>();
+export function trackTitles(x: Item) {
+  if (x.trackTitles) return x.trackTitles;
+  const edition = Object.values(x.tracks ?? {}).flat();
+  return edition.length
+    ? edition
+    : (x.reference_tracklist?.groups.flatMap((group) => group.titles) ?? []);
+}
+
+function searchTerms(query: string) {
+  return normalize(query)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+function searchText(value: string) {
+  return normalize(value).replace(/[^\p{L}\p{N}]+/gu, " ");
+}
+const searchIndex = new WeakMap<
+  Item,
+  { record: string; tracks: { title: string; key: string }[] }
+>();
+
 function indexed(x: Item) {
   const cached = searchIndex.get(x);
   if (cached) return cached;
-  const value = normalize([x.artist, x.album, x.coverTitle].join(" "));
+  const value = {
+    record: searchText([x.artist, x.album, x.coverTitle].join(" ")),
+    tracks: [...new Set(trackTitles(x))].map((title) => ({
+      title,
+      key: searchText(title),
+    })),
+  };
   searchIndex.set(x, value);
   return value;
 }
+
+export function matchingTracks(x: Item, query: string) {
+  const terms = searchTerms(query);
+  if (!terms.length) return [];
+  return indexed(x)
+    .tracks.filter((track) => terms.every((term) => track.key.includes(term)))
+    .map((track) => track.title);
+}
+
 export function filter(rows: Item[], v: View) {
-  const q = normalize(v.q);
+  const terms = searchTerms(v.q);
   return rows
     .filter(
       (x) =>
-        (!q || indexed(x).includes(q) || String(x.shelfPosition) === q) &&
+        (!terms.length ||
+          indexed(x).record.includes(terms.join(" ")) ||
+          String(x.shelfPosition) === v.q.trim() ||
+          indexed(x).tracks.some((track) =>
+            terms.every((term) => track.key.includes(term)),
+          )) &&
         (!v.artist || x.artist === v.artist) &&
         (!v.genre || genre(x) === v.genre) &&
         (!v.decade || decade(x) === v.decade) &&

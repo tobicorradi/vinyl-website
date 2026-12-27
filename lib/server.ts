@@ -5,11 +5,12 @@ import {
   snapshotRows,
 } from "./snapshot";
 import { preview } from "./preview";
+import { localTracklists } from "./tracklist-preview";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { item, type Item } from "./model";
+import { item, trackTitles, type Item } from "./model";
 import { readSeed } from "./seed";
 import type { Database } from "./database.types";
 export async function client() {
@@ -68,6 +69,8 @@ function project(rows: Item[], id?: string) {
       sourceFile: null,
       details: undefined,
       tracks: undefined,
+      reference_tracklist: undefined,
+      trackTitles: trackTitles(x),
       item_id: undefined,
       version: undefined,
       notes: rows.some(
@@ -88,7 +91,7 @@ export async function library(id?: string) {
   const auth = await session();
   if (!auth)
     return {
-      rows: project(await preview(await readSeed()), id),
+      rows: project(await preview(await localTracklists(await readSeed())), id),
       owner: "local",
     };
   const { db, owner } = auth;
