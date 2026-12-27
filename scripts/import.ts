@@ -1,13 +1,22 @@
 import type { Sql, TransactionSql } from "postgres";
 import { readSeed } from "../lib/seed";
-import { albumKey } from "../lib/model";
+import { remoteArtwork } from "../lib/preview";
+import { albumKey, art } from "../lib/model";
 export async function importSeed(
   db: Sql | TransactionSql,
   owner: string,
   dry: boolean,
+  includeArtwork = false,
 ) {
   const rows = await readSeed();
+  const selected = new Map(
+    (includeArtwork ? await remoteArtwork(rows) : []).map((row) => [
+      row.id,
+      art(row),
+    ]),
+  );
   const report = {
+    referenceCovers: Array.from(selected.values()).filter(Boolean).length,
     dry,
     total: rows.length,
     albums: new Set(rows.map(albumKey)).size,
@@ -71,6 +80,10 @@ export async function importSeed(
       const [{ id }] =
         await sql`insert into items(owner_id,external_id,album_id,release_id,inventory,shelf,printed,notes,format) values(${owner},${r.id},${album},${release},${r.inventoryNumber},${r.shelfPosition},${r.coverTitle},${r.notes},${r.format}) returning id`;
       await sql`insert into imports(owner_id,item_id,raw) values(${owner},${id},${sql.json(r)})`;
+      const cover = selected.get(r.id);
+      if (cover)
+        await sql`insert into matches(owner_id,item_id,candidates,selected,status)
+        values(${owner},${id},${sql.json([cover])},${cover.key},'manual')`;
     }
   };
   if ("savepoint" in db) await execute(db);

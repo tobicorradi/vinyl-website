@@ -69,6 +69,7 @@ function project(rows: Item[], id?: string) {
       details: undefined,
       tracks: undefined,
       item_id: undefined,
+      version: undefined,
       notes: rows.some(
         (y) => x !== y && x.artist === y.artist && x.album === y.album,
       )
@@ -91,11 +92,18 @@ export async function library(id?: string) {
       owner: "local",
     };
   const { db, owner } = auth;
-  const { data, error } = await db
-    .from("library")
-    .select("*")
-    .eq("owner_id", owner)
-    .order("shelfPosition");
-  if (error) throw Error("No pudimos cargar la colección.");
-  return { rows: project(z.array(item).parse(data).map(current), id), owner };
+  const rows: Item[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db
+      .from("library")
+      .select("*")
+      .eq("owner_id", owner)
+      .order("shelfPosition")
+      .range(offset, offset + pageSize - 1);
+    if (error) throw Error("No pudimos cargar la colección.");
+    rows.push(...z.array(item).parse(data).map(current));
+    if (data.length < pageSize) break;
+  }
+  return { rows: project(rows, id), owner };
 }

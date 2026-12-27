@@ -9,6 +9,8 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  Plus,
+  Pencil,
   ArrowUpDown,
   ChevronDown,
   ChevronRight,
@@ -143,6 +145,11 @@ function Details({
       <Link prefetch={false} className="back" href="/">
         <ArrowLeft /> Volver a la colección
       </Link>
+      {!local && (
+        <Link className="control edit-record" href={`/disco/${x.id}/editar`}>
+          <Pencil /> Editar disco
+        </Link>
+      )}
       <div
         className="detail"
         style={{ "--tint": palette(x)[2] } as CSSProperties}
@@ -459,6 +466,14 @@ export function Collection({
                 </div>
               </header>
               <div className="tools">
+                {!local && (
+                  <Link
+                    className="primary control add-record"
+                    href="/discos/nuevo"
+                  >
+                    <Plus /> Agregar disco
+                  </Link>
+                )}
                 <Dialog.Root>
                   <Dialog.Trigger
                     className={"control" + (count ? " selected" : "")}

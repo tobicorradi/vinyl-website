@@ -53,6 +53,38 @@ export async function browserCheck(
       await p.getByText("Quitar selección").click();
       await p.getByText("Volver a buscar").click();
       await p.getByText(/No se pudo consultar/).waitFor();
+      await p.getByRole("link", { name: "Editar disco" }).click();
+      await p.getByLabel("Notas").fill("Una nota editada");
+      await p.getByRole("button", { name: "Guardar disco" }).click();
+      await p.getByText("Una nota editada", { exact: true }).waitFor();
+      await p.getByText("Volver a la colección").click();
+      await p.getByRole("link", { name: "Agregar disco" }).click();
+      await p.getByLabel("Artista", { exact: true }).fill("Artista de prueba");
+      await p.getByLabel("Álbum", { exact: true }).fill("Álbum de prueba");
+      await p.getByLabel("Posición en el estante").fill("1");
+      await p.getByRole("button", { name: "Guardar disco" }).click();
+      await p.getByRole("heading", { name: "Álbum de prueba" }).waitFor();
+      await p.getByText("Volver a la colección").click();
+      await p.getByRole("link", { name: "Agregar disco" }).click();
+      await p.getByLabel("Artista", { exact: true }).fill("Artista de prueba");
+      await p.getByLabel("Álbum", { exact: true }).fill("Álbum de prueba");
+      await p.getByRole("button", { name: "Guardar disco" }).click();
+      await p
+        .getByRole("alert")
+        .filter({ hasText: "Ya hay un ejemplar" })
+        .waitFor();
+      await p
+        .getByRole("checkbox", { name: "Guardar otro ejemplar de este álbum" })
+        .check();
+      await p.getByRole("button", { name: "Guardar disco" }).click();
+      await p.getByRole("heading", { name: "Álbum de prueba" }).waitFor();
+      await p.getByRole("link", { name: "Editar disco" }).click();
+      await p.getByLabel("Posición en el estante").fill("2");
+      await p.getByRole("button", { name: "Guardar disco" }).click();
+      await p.getByText("Estante 002", { exact: true }).waitFor();
+      console.log(
+        "Edit notes, create at start, duplicate warning, append and move to middle OK",
+      );
       await p.getByLabel("Cerrar sesión").click();
       await p.waitForURL("**/ingresar");
       await p.goto(url);

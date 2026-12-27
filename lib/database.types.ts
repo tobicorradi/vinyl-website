@@ -436,6 +436,7 @@ export type Database = {
           sourceFile: string | null;
           status: string | null;
           tracks: Json | null;
+          version: string;
         };
         ComputedFields: never;
         Relationships: [
@@ -450,7 +451,10 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      save_record: {
+        Args: { entry: Json; expected_version: string; record_id: string };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;

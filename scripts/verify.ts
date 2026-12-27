@@ -47,7 +47,7 @@ async function verify() {
     await db
       .begin(async (sql) => {
         console.log(await importSeed(sql, id, true));
-        assert.equal((await importSeed(sql, id, false)).added, 146);
+        assert.equal((await importSeed(sql, id, false, true)).added, 146);
         assert.equal((await importSeed(sql, id, false)).existing, 146);
         await sql`update items set notes='Test' where owner_id=${id} and shelf=1`;
         await sql`set constraints all deferred`;
@@ -174,6 +174,19 @@ async function verify() {
         },
       },
     );
+    const recordArgs = {
+      record_id: "test",
+      expected_version: "2026-01-01T00:00:00Z",
+      entry: {
+        artist: "Test",
+        album: "Test",
+        coverTitle: "Test",
+        format: "Vinyl",
+      },
+    };
+    assert.equal((await b.rpc("save_record", recordArgs)).error?.code, "P0002");
+    assert((await anon.rpc("save_record", recordArgs)).error);
+    assert.equal((await a.rpc("save_record", recordArgs)).error?.code, "40001");
     if (process.argv.includes("--browser")) {
       await db`update matches set candidates=${db.json([{ key: "m1", title: "Test", image: null, source: "https://musicbrainz.org/release/1", at: Date.now(), confidence: 90, evidence: ["artista"] }])} where owner_id=${id}`;
       await (

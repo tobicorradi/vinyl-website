@@ -15,6 +15,7 @@ async function run() {
       "dry-run": { type: "boolean" },
       apply: { type: "boolean" },
       refresh: { type: "boolean" },
+      artwork: { type: "boolean" },
     },
   });
   const owner = z.string().uuid().parse(v.owner);
@@ -22,17 +23,27 @@ async function run() {
     process.env.DATABASE_URL ||
       "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
   );
-  if (
-    v.target !== "local" ||
-    !["127.0.0.1", "localhost"].includes(url.hostname) ||
-    url.port !== "54322" ||
-    !!v.apply === !!v["dry-run"]
-  )
-    throw Error("Usá --target local y --dry-run o --apply");
-  const db = postgres(url.href, { max: 1 });
+  const local =
+    v.target === "local" &&
+    ["127.0.0.1", "localhost"].includes(url.hostname) &&
+    url.port === "54322";
+  const projectRef = v.target?.match(/^supabase:([a-z]{20})$/)?.[1];
+  const hosted =
+    process.argv[2] === "seed" &&
+    projectRef &&
+    url.protocol === "postgresql:" &&
+    (url.hostname === `db.${projectRef}.supabase.co` ||
+      (url.hostname.endsWith(".pooler.supabase.com") &&
+        url.username === `postgres.${projectRef}`));
+  if ((!local && !hosted) || !!v.apply === !!v["dry-run"])
+    throw Error("Indicá el destino y usá --dry-run o --apply.");
+  const db = postgres(url.href, {
+    max: 1,
+    ...(hosted ? { ssl: "verify-full", prepare: false } : {}),
+  });
   try {
     if (process.argv[2] === "seed") {
-      console.log(await importSeed(db, owner, !v.apply));
+      console.log(await importSeed(db, owner, !v.apply, v.artwork));
       return;
     }
     const rows = z

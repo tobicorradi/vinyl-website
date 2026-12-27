@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { artworkLink } from "./artwork-link";
 const num = z.number().int().positive(),
   str = z.string().min(1);
 export const copy = z.object({
@@ -36,14 +37,23 @@ export const seed = z
   });
 export const candidate = z.object({
   key: str,
-  source: z
-    .string()
-    .regex(
-      /^https:\/\/(www\.discogs\.com\/release\/\d+|musicbrainz\.org\/release\/[\da-f-]+)$/,
-    ),
+  source: z.union([
+    z
+      .string()
+      .regex(
+        /^https:\/\/(www\.discogs\.com\/release\/\d+|musicbrainz\.org\/release\/[\da-f-]+)$/,
+      ),
+    artworkLink.shape.source,
+  ]),
   image: z
-    .string()
-    .regex(/^https:\/\/(i\.discogs\.com\/|coverartarchive\.org\/release\/)/)
+    .union([
+      z
+        .string()
+        .regex(
+          /^https:\/\/(i\.discogs\.com\/|coverartarchive\.org\/release\/)/,
+        ),
+      artworkLink.shape.image,
+    ])
     .nullable(),
   title: str,
   confidence: z.number(),
@@ -54,6 +64,7 @@ export const candidate = z.object({
 export type Candidate = z.infer<typeof candidate>;
 export const item = copy.extend({
   item_id: str.optional(),
+  version: z.union([str, z.date().transform((d) => d.toISOString())]).nullish(),
   added: z.union([str, z.date().transform((d) => d.toISOString())]).optional(),
   genre: str.nullish(),
   details: z.record(str, z.union([str, num])).optional(),
