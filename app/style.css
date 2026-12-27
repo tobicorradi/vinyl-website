@@ -885,3 +885,160 @@ html {
     flex-wrap: wrap;
   }
 }
+
+/* Loading previews use the same dimensions as the record list and detail page. */
+.loading-shell {
+  --size: 205px;
+  --phone: 2;
+}
+.loading-shell > div {
+  /* Keep the same sticky navigation boundary as the loaded shell. */
+  min-height: inherit;
+}
+.loading-nav {
+  min-height: 60px;
+}
+.loading-nav .logo,
+.loading-nav .navlink {
+  display: flex;
+  align-items: center;
+}
+.loading-nav .navlink {
+  gap: 5px;
+}
+.skeleton-line {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 13%, var(--bg));
+  animation: loading-pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes loading-pulse {
+  from {
+    opacity: 0.66;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.loading-nav-action {
+  width: 20px;
+  height: 20px;
+  margin-inline: 8px;
+}
+.loading-count {
+  width: 72px;
+  height: 28px;
+  border-radius: 30px;
+}
+.loading-search-line {
+  width: 61%;
+  height: 12px;
+}
+.loading-tools .skeleton-line {
+  height: 44px;
+  border-radius: 12px;
+}
+.loading-add {
+  width: 138px;
+}
+.loading-filters {
+  width: 92px;
+}
+.loading-sort {
+  width: 170px;
+}
+.loading-view {
+  width: 90px;
+}
+.loading-shell .skeleton-line.cover {
+  background: color-mix(in srgb, var(--muted) 15%, var(--bg));
+  box-shadow: none;
+  transform: none;
+}
+.loading-shell .skeleton-line.cover::after {
+  content: none;
+}
+.loading-title,
+.loading-artist,
+.loading-position {
+  display: block;
+  margin-block: 3px;
+  height: 10px;
+}
+.loading-title {
+  width: 73%;
+}
+.loading-position {
+  width: 21px;
+}
+.loading-artist {
+  width: 48%;
+  grid-column: 1 / -1;
+}
+.loading-record:nth-child(3n + 2) .loading-title {
+  width: 56%;
+}
+.loading-record:nth-child(3n) .loading-artist {
+  width: 64%;
+}
+.loading-back {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.loading-back .skeleton-line {
+  width: 150px;
+  height: 13px;
+}
+.loading-details {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.loading-detail::before {
+  content: none;
+}
+.loading-detail-tag {
+  width: 104px;
+  height: 30px;
+  border-radius: 30px;
+}
+.loading-detail-title {
+  width: 76%;
+  height: clamp(32px, 4vw, 51px);
+}
+.loading-detail-artist {
+  width: 53%;
+  height: 20px;
+}
+.loading-detail-metadata {
+  width: 64%;
+  height: 13px;
+}
+.loading-detail-notes {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+.loading-detail-notes .skeleton-line {
+  height: 12px;
+  width: 92%;
+}
+.loading-detail-notes .skeleton-line:last-child {
+  width: 68%;
+}
+@media (max-width: 730px) {
+  .loading-nav {
+    min-height: 56px;
+  }
+  .loading-nav-action {
+    margin-inline: 7px;
+  }
+  .loading-tools {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+  }
+}

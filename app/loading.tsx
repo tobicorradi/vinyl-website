@@ -1,3 +1,5 @@
+import { CollectionSkeleton } from "../components/loading-skeleton";
+
 export default function Loading() {
-  return <main role="status">Cargando la colección…</main>;
+  return <CollectionSkeleton />;
 }
